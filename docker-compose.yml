@@ -3,8 +3,4 @@ services:
   app:
     build: .
     command: node build/main.js
-    environment:
-      - DISCORD_TOKEN=${DISCORD_TOKEN}
-      - DISCORD_LOG_WEBHOOK=${DISCORD_LOG_WEBHOOK}
-      - MONGODB_CONNECTION_STRING=${MONGODB_CONNECTION_STRING}
-      - UPDATES_CHANNEL=${UPDATES_CHANNEL}
+    env_file: .env

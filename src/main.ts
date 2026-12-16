@@ -22,21 +22,37 @@ export class Main {
                 IntentsBitField.Flags.GuildMembers,
                 IntentsBitField.Flags.GuildMessages,
             ],
+            botGuilds: [
+                (client) => {
+                    const ids = (process.env.GUILD_IDS ?? "").split(",").map((id) => id.trim()).filter(Boolean);
+                    return ids.length ? ids : client.guilds.cache.map((guild) => guild.id);
+                },
+            ],
             silent: !!process.env.DISCORDX_SILENT
         })
 
-        Main.client.once(Events.ClientReady, () => {
+        Main.client.once(Events.ClientReady, async (client) => {
+            logger.info(`🤖 Logado como ${client.user.tag} (application ${client.application.id})`);
 
-            if (!!process.env.DISCORDX_CLEAR) {
-                logger.info("limpando application commands... 🌸");
-                Main.client.clearApplicationCommands(
-                    ...Main.client.guilds.cache.map((guild) => guild.id)
+            const clientId = process.env.CLIENT_ID;
+            if (clientId && clientId !== client.application.id) {
+                logger.warn(`⚠️ CLIENT_ID (${clientId}) não bate com o token (${client.application.id}). Confira o .env.`);
+            }
+            logger.info(`🔗 Convite: https://discord.com/oauth2/authorize?client_id=${clientId ?? client.application.id}&scope=bot+applications.commands`);
+            logger.debug(`Guilds: ${client.guilds.cache.map((g) => `${g.name} (${g.id})`).join(", ") || "nenhuma"}`);
+
+            if (process.env.DISCORDX_CLEAR) {
+                logger.info("limpando application commands (globais e de guild)... 🌸");
+                await Main.client.clearApplicationCommands();
+                await Main.client.clearApplicationCommands(
+                    ...client.guilds.cache.map((guild) => guild.id)
                 );
             }
 
-            void Main.client.initApplicationCommands();
+            await Main.client.initApplicationCommands();
+            logger.info(`✅ ${Main.client.applicationCommands.length} comandos registrados nas guilds.`);
 
-            connection();
+            await connection();
             logger.info("everyday i imagine a future where i can be with you 🌸");
 
             // Function to send package updates every 5 minutes.
@@ -44,11 +60,14 @@ export class Main {
                 async () => {
                     updates(Main.client);
                 },
-                2 * 60 * 1000 /* 5 x 60 seconds x 1000 ms == 5 minutes */,
+                5 * 60 * 1000 /* 5 x 60 seconds x 1000 ms == 5 minutes */,
             );
         })
 
         Main.client.on(Events.InteractionCreate, (interaction) => {
+            logger.debug(
+                `interação recebida: ${interaction.isChatInputCommand() ? `/${interaction.commandName}` : interaction.type} de ${interaction.user.tag} em ${interaction.guildId ?? "DM"}`,
+            );
             Main.client.executeInteraction(interaction);
         })
 
@@ -74,6 +93,14 @@ export class Main {
             );
         }
 
+        Main.client.on(Events.GuildCreate, async (guild) => {
+            logger.info(`➕ Entrei na guild ${guild.name} (${guild.id}), registrando comandos...`);
+            await Main.client.initGuildApplicationCommands(guild.id, Main.client.applicationCommands);
+        });
+
+        Main.client.on(Events.Error, (err) => logger.error(`Erro no client: ${err.message}`));
+
+        logger.debug("fazendo login no Discord...");
         await Main.client.login(process.env.DISCORD_TOKEN);
     }
 }

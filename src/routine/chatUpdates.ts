@@ -26,11 +26,12 @@ export default async function chatUpdates(bot: Client, channel: TextChannel) {
     const instance = new RastreioProvider();
 
     for (const product of codigos) {
+      await new Promise((resolve) => setTimeout(resolve, 3000));
       let request;
       try {
         request = await instance.track(product.codigo);
       } catch (error) {
-        logger.error(`[API ERROR] Falha ao rastrear ${product.codigo}:`, error);
+        logger.error(`[API ERROR] Falha ao rastrear ${product.codigo}: ${error instanceof Error ? error.message : error}`);
         continue;
       }
 

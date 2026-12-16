@@ -11,14 +11,14 @@ const timezone = () => {
 }
 
 const logger = winston.createLogger({
-    level: "debug",
+    level: process.env.LOG_LEVEL ?? "info",
     format: combine(label({ label: '🚨' }), timestamp({ format:timezone }), customFormat),
 
     transports: [
         new winston.transports.Console(),
         new winston.transports.File({ filename: 'error.log', level: 'error' }),
         new winston.transports.File({ filename: 'info.log', level: 'info' }),
-        new DiscordHook({url: process.env.DISCORD_LOG_WEBHOOK})
+        new DiscordHook({url: process.env.DISCORD_LOG_WEBHOOK, level: 'info'})
     ]
 });
 

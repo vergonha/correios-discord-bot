@@ -34,7 +34,11 @@ export default class Magalu implements iProvider {
             id: code
         }
 
-        const response = await axios.get(this.baseURL, { params: payload })
+        const response = await axios.get(this.baseURL, { params: payload }).catch((err) => {
+            if (axios.isAxiosError(err) && err.response?.status === 429)
+                throw new ServicoIndisponivelException("O rastreio da Magalu está limitando as requisições. Tente de novo em alguns minutos.")
+            throw err
+        })
         const { data } = response
 
         return this.extract(this.parse(data), code)
